@@ -2,6 +2,7 @@ import { SyntheticEvent, useState } from 'react';
 import { Box, Tab, Tabs } from '@mui/material';
 import { Container } from '@mui/system';
 import Connections from './Connections';
+import PharmacyRoutes from './PharmacyRoutes';
 
 function a11yProps(index: number) {
   return {
@@ -12,7 +13,7 @@ function a11yProps(index: number) {
 const Data = () => {
   const [tabIndex, setValue] = useState(0);
 
-  const handleChange = (event: SyntheticEvent, newValue: number) => {
+  const handleChange = (_event: SyntheticEvent, newValue: number) => {
     setValue(newValue);
   };
 
@@ -40,6 +41,7 @@ const Data = () => {
               {tabIndex === 0 && (
                 <Box>
                   <Connections />
+                  <PharmacyRoutes />
                 </Box>
               )}
             </Box>

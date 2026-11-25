@@ -17,6 +17,7 @@ import { IncomingMessage, ServerResponse } from 'node:http';
 import axios from 'axios';
 import path from 'path';
 import { Connection } from './lib/schemas/Phonebook';
+import { PharmacyRoute } from './lib/schemas/PharmacyRoute';
 import { EHRWhitelist, loadPhonebook } from './hooks/hookProxy';
 import cookieParser from 'cookie-parser';
 import  { extractDrugFromNcpdp, ndcToCoding, getMessageType, Qualifier, getToQualifier, getHeaderTo } from './lib/ncpdpHelpers';
@@ -48,6 +49,15 @@ type CdsHooksService = {
   handler: (req: TypedRequestBody, res: TypedResponseBody) => void;
 };
 
+type PharmacyRouteConfig = {
+  _id?: string;
+  id: string;
+  name?: string;
+  scriptUrl: string;
+  url?: string;
+  ncpdpScriptUrl?: string;
+};
+
 /**
  * @name exports
  * @static
@@ -57,6 +67,7 @@ type CdsHooksService = {
 class REMSIntermediary extends Server {
   services: CdsService[];
   cdsHooksEndpoint: string | undefined;
+  defaultPharmacyEndpoints = '[]';
 
   /**
    * @method constructor
@@ -67,6 +78,81 @@ class REMSIntermediary extends Server {
     super(config);
     this.services = [];
     return this;
+  }
+
+  normalizePharmacyRoute(entry: any): PharmacyRouteConfig | null {
+    const id = entry?.pharmacyId || entry?.id;
+    const scriptUrl = entry?.scriptUrl || entry?.ncpdpScriptUrl || entry?.url;
+
+    if (!id || !scriptUrl) {
+      return null;
+    }
+
+    return {
+      _id: entry?._id?.toString?.() || entry?._id,
+      id,
+      name: entry?.name || entry?.displayName || id,
+      scriptUrl,
+      url: scriptUrl,
+      ncpdpScriptUrl: scriptUrl
+    };
+  }
+
+  getDefaultPharmacyRoutes(): PharmacyRouteConfig[] {
+    try {
+      const parsed = JSON.parse(this.defaultPharmacyEndpoints || '[]');
+      if (!Array.isArray(parsed)) {
+        return [];
+      }
+
+      return parsed
+        .map((entry: any) => this.normalizePharmacyRoute(entry))
+        .filter((entry: PharmacyRouteConfig | null): entry is PharmacyRouteConfig => Boolean(entry));
+    } catch (error: any) {
+      console.error('Could not parse default pharmacy routing config:', error.message);
+      return [];
+    }
+  }
+
+  async seedDefaultPharmacyRoutes() {
+    const existingCount = await PharmacyRoute.countDocuments();
+    if (existingCount > 0) {
+      return;
+    }
+
+    const defaultRoutes = this.getDefaultPharmacyRoutes();
+    for (const route of defaultRoutes) {
+      await PharmacyRoute.updateOne(
+        { pharmacyId: route.id },
+        {
+          $setOnInsert: {
+            pharmacyId: route.id,
+            name: route.name,
+            scriptUrl: route.scriptUrl
+          }
+        },
+        { upsert: true }
+      );
+    }
+  }
+
+  async getConfiguredPharmacyRoutes(): Promise<PharmacyRouteConfig[]> {
+    await this.seedDefaultPharmacyRoutes();
+
+    const storedRoutes = await PharmacyRoute.find().sort({ pharmacyId: 1 }).lean();
+    return storedRoutes
+      .map((entry: any) => this.normalizePharmacyRoute(entry))
+      .filter((entry: PharmacyRouteConfig | null): entry is PharmacyRouteConfig => Boolean(entry));
+  }
+
+  async getPharmacyRouteUrl(pharmacyId: string | undefined, fallbackUrl: string): Promise<string> {
+    if (!pharmacyId) {
+      return fallbackUrl;
+    }
+
+    const routes = await this.getConfiguredPharmacyRoutes();
+    const route = routes.find(entry => entry.id === pharmacyId);
+    return route?.scriptUrl || fallbackUrl;
   }
 
   _app() {
@@ -308,19 +394,7 @@ class REMSIntermediary extends Server {
 
   registerNcpdpScript({ ncpdpScriptForwardUrl, ehrBaseUrl, ppaPharmacyEndpoints }: Config['general']) {
     console.log('Registering NCPDP SCRIPT endpoint with intelligent routing');
-
-    const getPharmacyRoute = (pharmacyId: string | undefined, fallbackUrl: string) => {
-      if (!pharmacyId) return fallbackUrl;
-
-      try {
-        const endpoints = JSON.parse(ppaPharmacyEndpoints || '[]');
-        const endpoint = endpoints.find((entry: any) => entry.id === pharmacyId);
-        return endpoint?.scriptUrl || endpoint?.ncpdpScriptUrl || endpoint?.url || fallbackUrl;
-      } catch (error: any) {
-        console.error('Could not parse pharmacy routing config:', error.message);
-        return fallbackUrl;
-      }
-    };
+    this.defaultPharmacyEndpoints = ppaPharmacyEndpoints || '[]';
 
     const getPpaMessage = (body: any) => body?.Message || body?.MessageType;
 
@@ -410,9 +484,7 @@ class REMSIntermediary extends Server {
         return res.status(400).json(buildPpaError(req.body, '602', validationErrors.join('; ')));
       }
 
-      const endpoints = JSON.parse(ppaPharmacyEndpoints || '[]');
-      const endpoint = endpoints.find((entry: any) => entry.id === to);
-      const ppaUrl = endpoint?.scriptUrl || endpoint?.ncpdpScriptUrl || endpoint?.url;
+      const ppaUrl = await this.getPharmacyRouteUrl(to, '');
 
       if (!ppaUrl) {
         return res
@@ -446,7 +518,7 @@ class REMSIntermediary extends Server {
 
         if (messageType === 'NewRx') {
           const pharmacyId = getHeaderTo(req.body);
-          const pharmacyEndpoint = getPharmacyRoute(pharmacyId, ncpdpScriptForwardUrl);
+          const pharmacyEndpoint = await this.getPharmacyRouteUrl(pharmacyId, ncpdpScriptForwardUrl);
           console.log(`Forwarding NewRx to pharmacy ${pharmacyId || 'default'}: ${pharmacyEndpoint}`);
           
           const options = {
@@ -586,6 +658,21 @@ class REMSIntermediary extends Server {
     return this;
   }
   registerEndpoint() {
+    const buildPharmacyRoutePayload = (body: any) => {
+      const pharmacyId = body?.id || body?.pharmacyId;
+      const scriptUrl = body?.scriptUrl || body?.ncpdpScriptUrl || body?.url;
+
+      if (!pharmacyId || !scriptUrl) {
+        return null;
+      }
+
+      return {
+        pharmacyId,
+        name: body?.name || pharmacyId,
+        scriptUrl
+      };
+    };
+
     this.app.get('/register', async (req: any, res: { sendFile: (arg0: string) => void }) => {
       if (req.cookies && req.cookies.access_token) {
         res.sendFile(path.join(__dirname, '../public', 'register.html'));
@@ -664,6 +751,65 @@ class REMSIntermediary extends Server {
         res.send(updatedConnection);
       } catch (error) {
         res.status(400).send({ message: 'Error updating connection', error });
+      }
+    });
+    this.app.get('/api/pharmacy-routes', async (_req: any, res: any) => {
+      try {
+        const routes = await this.getConfiguredPharmacyRoutes();
+        res.send(routes);
+      } catch (error) {
+        res.status(500).send({ message: 'Error fetching pharmacy routes', error });
+      }
+    });
+    this.app.post('/api/pharmacy-routes', async (req: any, res: any) => {
+      try {
+        const route = buildPharmacyRoutePayload(req.body);
+        if (!route) {
+          return res.status(400).send({ message: 'Pharmacy ID and NCPDP endpoint are required' });
+        }
+
+        const createdRoute = await PharmacyRoute.create(route);
+        res.send(this.normalizePharmacyRoute(createdRoute));
+      } catch (error: any) {
+        if (error?.code === 11000) {
+          return res.status(409).send({ message: 'A pharmacy route with this ID already exists' });
+        }
+        res.status(400).send({ message: 'Error creating pharmacy route', error });
+      }
+    });
+    this.app.put('/api/pharmacy-routes/:id', async (req: any, res: any) => {
+      try {
+        const { id } = req.params;
+        const route = buildPharmacyRoutePayload(req.body);
+        if (!route) {
+          return res.status(400).send({ message: 'Pharmacy ID and NCPDP endpoint are required' });
+        }
+
+        const updatedRoute = await PharmacyRoute.findByIdAndUpdate(id, route, {
+          new: true
+        });
+
+        if (!updatedRoute) {
+          return res.status(404).send({ message: 'Pharmacy route not found' });
+        }
+
+        res.send(this.normalizePharmacyRoute(updatedRoute));
+      } catch (error) {
+        res.status(400).send({ message: 'Error updating pharmacy route', error });
+      }
+    });
+    this.app.delete('/api/pharmacy-routes/:id', async (req: any, res: any) => {
+      try {
+        const { id } = req.params;
+        const deletedRoute = await PharmacyRoute.findByIdAndDelete(id);
+
+        if (!deletedRoute) {
+          return res.status(404).send({ message: 'Pharmacy route not found' });
+        }
+
+        res.send({ message: 'Pharmacy route deleted successfully' });
+      } catch (error) {
+        res.status(400).send({ message: 'Error deleting pharmacy route', error });
       }
     });
     this.app.post('/api/reload', async (req: any, res: any) => {

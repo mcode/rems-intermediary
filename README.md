@@ -128,7 +128,7 @@ Following are a list of modifiable paths:
 | DIRECTORY_API_PATH | `/drug/ndc.json` | API path for querying the directory service. |
 | DIRECTORY_SPL_PATH | `/drugs/spl.zip` | Path for downloading SPL zip files from directory service. |
 | NCPDP_SCRIPT_FORWARD_URL | `http://localhost:5051/ncpdp/script` | URL for forwarding NCPDP Script messages to pharmacy system. |
-| PPA_PHARMACY_ENDPOINTS | `[{...Pharmacy123...},{...Pharmacy456...}]` | JSON array of pharmacy routes keyed by the PPA `Header.To` value. Each entry should include `id` and a `/ncpdp/script` `url` or `scriptUrl`; `scriptUrl` is used for both PPA JSON forwarding and selected-pharmacy NewRx forwarding when present. |
+| PPA_PHARMACY_ENDPOINTS | `[{...Pharmacy123...},{...Pharmacy456...}]` | Initial JSON array of pharmacy routes keyed by the PPA/NewRx `Header.To` value. Each entry should include `id` and a `/ncpdp/script` `url` or `scriptUrl`. These values seed the Pharmacy NCPDP Routing table in the intermediary UI when no pharmacy routes exist in Mongo. |
 
 
 # Data Rights

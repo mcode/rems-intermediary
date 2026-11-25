@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { useEffect, useState, SetStateAction } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Button,
   Box,
@@ -16,8 +16,19 @@ import {
 import { Refresh } from '@mui/icons-material';
 import { Container } from '@mui/system';
 
+type OrderConnection = {
+    case_number: string;
+    patientFirstName?: string;
+    patientLastName?: string;
+    drugName?: string;
+    drugCode?: string;
+    patientDOB?: string;
+    status?: string;
+    dispenseStatus?: string;
+};
+
 const Connections = () => {
-    const [allData, setAllData] = useState([]);
+    const [allData, setAllData] = useState<OrderConnection[]>([]);
     const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
@@ -28,7 +39,7 @@ const Connections = () => {
     const url = process.env.BACKEND_API_BASE + '/api/connections';
     await axios
         .get(url)
-        .then(function (response: { data }) {
+        .then(function (response: { data: OrderConnection[] }) {
         setAllData(response.data);
         setIsLoading(false);
         })

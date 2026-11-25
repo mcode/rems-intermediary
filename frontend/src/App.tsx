@@ -8,13 +8,13 @@ import Login from './views/Login';
 import Data from './views/DataViews/Data';
 
 function App() {
-  const [token, setToken] = useState(null);
+  const [token, setToken] = useState<string | null>(null);
   
 
   return (
     <Box>
       <div className="App">
-        <Container maxWidth="false">
+        <Container maxWidth={false}>
           <div className="containerg">
             <div className="logo">
               <DatasetLinkedIcon
