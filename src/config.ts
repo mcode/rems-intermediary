@@ -77,7 +77,7 @@ const config: Config = {
   server: {
     port: env.get('PORT').asInt(),
     discoveryEndpoint: '/cds-services',
-    backendApiBase: env.get('BACKEND_API_BASE').asString(),
+    backendApiBase: env.get('BACKEND_API_BASE').asString()
   },
   smart: {
     endpoint: env.get('SMART_ENDPOINT').required().asUrlString()
@@ -90,12 +90,16 @@ const config: Config = {
     discoveryApiUrl: env.get('DIRECTORY_API_PATH').asString(),
     discoverySplZipUrl: env.get('DIRECTORY_SPL_PATH').asString(),
     remsAdminHookPath: env.get('REMS_ADMIN_HOOK_PATH').asString(),
-    splZipFileName: env.get('SPL_ZIP_FILE_NAME').asString() || 'TESTDATA_rems_document_and_rems_indexing_spl_files.zip',
-    ncpdpScriptForwardUrl: env.get('NCPDP_SCRIPT_FORWARD_URL').asString() || 'http://localhost:5051/ncpdp/script',
-    remsAdminFhirEtasuPath: env.get('REMS_ADMIN_FHIR_PATH').asString() + '/GuidanceResponse/$rems-etasu',
+    splZipFileName:
+      env.get('SPL_ZIP_FILE_NAME').asString() ||
+      'TESTDATA_rems_document_and_rems_indexing_spl_files.zip',
+    ncpdpScriptForwardUrl:
+      env.get('NCPDP_SCRIPT_FORWARD_URL').asString() || 'http://localhost:5051/ncpdp/script',
+    remsAdminFhirEtasuPath:
+      env.get('REMS_ADMIN_FHIR_PATH').asString() + '/GuidanceResponse/$rems-etasu',
     remsAdminNcpdpPath: env.get('REMS_ADMIN_NCPDP_PATH').asString() + '/ncpdp/scripts',
     ehrUrl: env.get('EHR_URL').asString(),
-    ehrBaseUrl: env.get('EHR_BASE_URL').asString(),
+    ehrBaseUrl: env.get('EHR_BASE_URL').asString()
   },
   database: {
     selected: 'mongo',

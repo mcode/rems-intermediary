@@ -15,20 +15,20 @@ interface NcpdpDrugInfo {
 }
 
 export enum Qualifier {
-  Pharmacy = "P",                       // Pharmacy
-  Clinic = "C",                         // Clinic
-  Mailbox = "M",                        // Mailbox
-  Prescriber = "P",                     // Prescriber
-  CentralFillFacility = "CF",           // Central Fill Facility
-  MutuallyDefined = "ZZZ",              // Mutually Defined
-  Payer = "PY",                         // Payer
-  DirectIDSecureEmailAddress = "DIRECT",// Direct ID secure email address
-  REMSAdministrator="REMS",             // REMS Administrator
-  Unknown="?"                           // Unknown / Error
+  Pharmacy = 'P', // Pharmacy
+  Clinic = 'C', // Clinic
+  Mailbox = 'M', // Mailbox
+  Prescriber = 'P', // Prescriber
+  CentralFillFacility = 'CF', // Central Fill Facility
+  MutuallyDefined = 'ZZZ', // Mutually Defined
+  Payer = 'PY', // Payer
+  DirectIDSecureEmailAddress = 'DIRECT', // Direct ID secure email address
+  REMSAdministrator = 'REMS', // REMS Administrator
+  Unknown = '?' // Unknown / Error
 }
 
 /**
- * 
+ *
  * Determine the to:qualifier from the NCPDP message xml
  */
 export function getToQualifier(xmlData: string | any): Qualifier {
@@ -44,31 +44,30 @@ export function getToQualifier(xmlData: string | any): Qualifier {
 
     const message = parsedXml?.Message || parsedXml?.message;
     if (!message) {
-      console.log('Error: NCPDP XML missing Message')
+      console.log('Error: NCPDP XML missing Message');
       return Qualifier.Unknown;
     }
 
     const header = message?.Header || message?.header;
     if (!header) {
-      console.log('Error: NCPDP XML missing Header')
+      console.log('Error: NCPDP XML missing Header');
       return Qualifier.Unknown;
     }
 
     const to = header?.To || header?.to;
     if (!to) {
-      console.log('Error: NCPDP XML missing To')
+      console.log('Error: NCPDP XML missing To');
       return Qualifier.Unknown;
     }
 
     const qualifier = to['@_Qualifier'];
 
     if (!qualifier) {
-      console.log('Error: NCPDP XML missing Qualifier')
+      console.log('Error: NCPDP XML missing Qualifier');
       return Qualifier.Unknown;
     }
 
     return qualifier;
-
   } catch (error) {
     console.error('Error determining NCPDP To Qualifier:', error);
     return Qualifier.Unknown;
@@ -154,7 +153,8 @@ export function extractDrugFromNcpdp(xmlData: string | any): NcpdpDrugInfo | nul
     let medicationDispensed;
 
     if (remsInitiationRequest) {
-      medicationPrescribed = remsInitiationRequest.MedicationPrescribed || remsInitiationRequest.medicationprescribed;
+      medicationPrescribed =
+        remsInitiationRequest.MedicationPrescribed || remsInitiationRequest.medicationprescribed;
     } else if (remsRequest) {
       medicationPrescribed = remsRequest.MedicationPrescribed || remsRequest.medicationprescribed;
     } else if (rxFill) {
@@ -166,19 +166,28 @@ export function extractDrugFromNcpdp(xmlData: string | any): NcpdpDrugInfo | nul
 
     if (medicationDispensed) {
       const product = medicationDispensed.Product || medicationDispensed.product;
-      const drugCoded = product?.DrugCoded || product?.drugcoded || medicationDispensed.DrugCoded || medicationDispensed.drugcoded;
-      
+      const drugCoded =
+        product?.DrugCoded ||
+        product?.drugcoded ||
+        medicationDispensed.DrugCoded ||
+        medicationDispensed.drugcoded;
+
       let ndc = drugCoded?.NDC || drugCoded?.ndc;
-      
+
       if (!ndc) {
         const productCode = drugCoded?.ProductCode || drugCoded?.productcode;
         ndc = productCode?.Code || productCode?.code;
       }
 
-      const description = medicationDispensed.DrugDescription || medicationDispensed.drugdescription;
+      const description =
+        medicationDispensed.DrugDescription || medicationDispensed.drugdescription;
 
       if (ndc) {
-        console.log(`Extracted NDC from NCPDP (MedicationDispensed): ${ndc}, Description: ${description || 'N/A'}`);
+        console.log(
+          `Extracted NDC from NCPDP (MedicationDispensed): ${ndc}, Description: ${
+            description || 'N/A'
+          }`
+        );
         return {
           ndc: ndc,
           description: description
@@ -189,20 +198,29 @@ export function extractDrugFromNcpdp(xmlData: string | any): NcpdpDrugInfo | nul
     if (medicationPrescribed) {
       // Extract NDC
       const product = medicationPrescribed.Product || medicationPrescribed.product;
-      const drugCoded = product?.DrugCoded || product?.drugcoded || medicationPrescribed.DrugCoded || medicationPrescribed.drugcoded;
-      
+      const drugCoded =
+        product?.DrugCoded ||
+        product?.drugcoded ||
+        medicationPrescribed.DrugCoded ||
+        medicationPrescribed.drugcoded;
+
       let ndc = drugCoded?.NDC || drugCoded?.ndc;
-      
+
       // Also check ProductCode for NDC
       if (!ndc) {
         const productCode = drugCoded?.ProductCode || drugCoded?.productcode;
         ndc = productCode?.Code || productCode?.code;
       }
 
-      const description = medicationPrescribed.DrugDescription || medicationPrescribed.drugdescription;
+      const description =
+        medicationPrescribed.DrugDescription || medicationPrescribed.drugdescription;
 
       if (ndc) {
-        console.log(`Extracted NDC from NCPDP (MedicationPrescribed): ${ndc}, Description: ${description || 'N/A'}`);
+        console.log(
+          `Extracted NDC from NCPDP (MedicationPrescribed): ${ndc}, Description: ${
+            description || 'N/A'
+          }`
+        );
         return {
           ndc: ndc,
           description: description

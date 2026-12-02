@@ -143,7 +143,7 @@ const createErrorCard = (summary: string) => {
         indicator: 'warning',
         source: {
           label: 'REMS Intermediary',
-          url: config.server.backendApiBase,
+          url: config.server.backendApiBase
         }
       }
     ]
@@ -160,47 +160,48 @@ export async function handleHook(
   const hookType = req?.body?.hook;
 
   if (contextRequest && contextRequest.resourceType === 'MedicationRequest') {
-
     const forwardData = async (hook: Hook, url: string) => {
       // Store original EHR details before modifying the hook
       const originalFhirServer = hook.fhirServer?.toString();
-      
+
       try {
         // Create and save HookSession to MongoDB
         const session = await HookSession.createFromHook(hook);
-        
-        console.log(`\n Created HookSession in MongoDB:`);
+
+        console.log('\n Created HookSession in MongoDB:');
         console.log(`   Session ID: ${session._id}`);
         console.log(`   Patient: ${session.patientId}`);
         console.log(`   Hook Instance: ${session.hookInstance}`);
         console.log(`   EHR FHIR Server: ${session.ehrFhirServer}`);
-        console.log(`   Authorization stored: ${session.ehrAuthorization?.access_token ? 'Yes' : 'No'}`);
+        console.log(
+          `   Authorization stored: ${session.ehrAuthorization?.access_token ? 'Yes' : 'No'}`
+        );
 
         // Get intermediary's FHIR base URL from environment
-        const intermediaryFhirUrl = env.get('INTERMEDIARY_FHIR_URL').asString() || 
-                                    config.server.backendApiBase || 
-                                    `http://localhost:${config.server.port}`;
-        
+        const intermediaryFhirUrl =
+          env.get('INTERMEDIARY_FHIR_URL').asString() ||
+          config.server.backendApiBase ||
+          `http://localhost:${config.server.port}`;
+
         // Override the fhirServer URL to point to intermediary
         hook.fhirServer = new URL(intermediaryFhirUrl);
-        
+
         // Remove authorization before forwarding to REMS Admin
         delete hook.fhirAuthorization;
-        
-        console.log(`\n Forwarding CDS Hook to REMS Admin:`);
+
+        console.log('\n Forwarding CDS Hook to REMS Admin:');
         console.log(`   Original EHR: ${originalFhirServer}`);
         console.log(`   Overridden to: ${hook.fhirServer}`);
         console.log(`   REMS Admin will POST Communications to: ${hook.fhirServer}Communication\n`);
-        
+
         const options = {
           method: 'POST',
           data: hook,
-          timeout: 5000,
+          timeout: 5000
         };
-        
+
         const response = await axios(url, options);
         res.json(response.data);
-        
       } catch (err: any) {
         console.error(' Error in forwardData:', err.message);
         console.error(err.stack);
@@ -213,12 +214,15 @@ export async function handleHook(
       let found = false;
 
       for (let i = 0; i < (drugCodes?.length ? drugCodes?.length : 0); i++) {
-        let drugCode = drugCodes?.[i];
+        const drugCode = drugCodes?.[i];
         console.log('  Processing drugCode: ' + JSON.stringify(drugCode));
 
         if (drugCode) {
           const hook: Hook = req.body;
-          let serviceConnection = await getServiceConnection(drugCode, hook.fhirServer?.toString());
+          const serviceConnection = await getServiceConnection(
+            drugCode,
+            hook.fhirServer?.toString()
+          );
           if (serviceConnection) {
             const url = serviceConnection.to + hook.hook;
             console.log('REMS Admin hook URL: ' + url);
@@ -253,7 +257,6 @@ export async function handleHook(
       // drug code could not be extracted
       res.json(createErrorCard('Could not extract drug codes from request'));
     }
-
   } else {
     if (hookType === SupportedHooks.ORDER_SELECT || hookType === SupportedHooks.ORDER_SIGN) {
       // context request is not a medicationRequest
@@ -295,11 +298,10 @@ export async function handleHook(
         const urlList: string[] = [];
         medicationRequests?.entry.forEach(async bundleEntry => {
           if (bundleEntry?.resource?.resourceType == 'MedicationRequest') {
-
             const drugCodes = await getDrugCodesFromMedicationRequest(bundleEntry.resource, req);
             if (drugCodes) {
               for (let i = 0; i < (drugCodes?.length ? drugCodes?.length : 0); i++) {
-                let drugCode = drugCodes?.[i];
+                const drugCode = drugCodes?.[i];
                 if (drugCode) {
                   console.log('    medication: ' + drugCode?.display);
                   const serviceConnection = await getServiceConnection(
@@ -329,34 +331,35 @@ export async function handleHook(
             uniqueUrls.forEach(async (url: string) => {
               // Store original before modification
               const originalFhirServer = hook.fhirServer?.toString();
-              
+
               try {
                 // Create and save HookSession to MongoDB
                 const session = await HookSession.createFromHook(hook);
-                
+
                 console.log(`\n Created HookSession in MongoDB (${hookType}):`);
                 console.log(`   Session ID: ${session._id}`);
                 console.log(`   Patient: ${session.patientId}`);
 
                 // Get intermediary's FHIR base URL
-                const intermediaryFhirUrl = env.get('INTERMEDIARY_FHIR_URL').asString() || 
-                                            config.server.backendApiBase || 
-                                            `http://localhost:${config.server.port}`;
-                
+                const intermediaryFhirUrl =
+                  env.get('INTERMEDIARY_FHIR_URL').asString() ||
+                  config.server.backendApiBase ||
+                  `http://localhost:${config.server.port}`;
+
                 // Override fhirServer to point to intermediary
                 hook.fhirServer = new URL(intermediaryFhirUrl);
-                
+
                 // Remove authorization
                 delete hook.fhirAuthorization;
-                
+
                 console.log(`   Original EHR: ${originalFhirServer}`);
                 console.log(`   Overridden to: ${hook.fhirServer}\n`);
-                
+
                 const options = {
                   method: 'POST',
                   data: hook
                 };
-                
+
                 const response = await axios(url, options);
                 cards = [...cards, ...response.data.cards];
 
