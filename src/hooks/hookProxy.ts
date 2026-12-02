@@ -291,23 +291,6 @@ function findRxNormCodeFromPhonebook(
   return null;
 }
 
-function getTargetZipPath(rems_spl_date: string, spl_files_dir: string): string | null {
-  if (!fs.existsSync(spl_files_dir)) {
-    console.error(`Directory ${spl_files_dir} does not exist`);
-    return null;
-  }
-
-  const files = fs.readdirSync(spl_files_dir);
-  const targetZipFile = files.find((file: string) => file.startsWith(rems_spl_date));
-
-  if (!targetZipFile) {
-    console.error(`No SPL file found for rems_spl_date: ${rems_spl_date}`);
-    return null;
-  }
-
-  return join(spl_files_dir, targetZipFile);
-}
-
 function getAllSplZipPaths(spl_files_dir: string): string[] {
   if (!fs.existsSync(spl_files_dir)) {
     console.error(`Directory ${spl_files_dir} does not exist`);

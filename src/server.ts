@@ -512,7 +512,7 @@ class REMSIntermediary extends Server {
           .then(() => {
             res.sendStatus(200);
           })
-          .catch(e => {
+          .catch(_e => {
             res.sendStatus(500);
           });
       } catch (error) {
