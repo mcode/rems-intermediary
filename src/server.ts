@@ -20,7 +20,14 @@ import { Connection } from './lib/schemas/Phonebook';
 import { PharmacyRoute } from './lib/schemas/PharmacyRoute';
 import { EHRWhitelist, loadPhonebook } from './hooks/hookProxy';
 import cookieParser from 'cookie-parser';
-import  { extractDrugFromNcpdp, ndcToCoding, getMessageType, Qualifier, getToQualifier, getHeaderTo } from './lib/ncpdpHelpers';
+import {
+  extractDrugFromNcpdp,
+  ndcToCoding,
+  getMessageType,
+  Qualifier,
+  getToQualifier,
+  getHeaderTo
+} from './lib/ncpdpHelpers';
 import { getServiceConnection } from './hooks/hookProxy';
 import { HookSession } from './lib/schemas/HookSession';
 import { Communication } from 'fhir/r4';
@@ -107,7 +114,9 @@ class REMSIntermediary extends Server {
 
       return parsed
         .map((entry: any) => this.normalizePharmacyRoute(entry))
-        .filter((entry: PharmacyRouteConfig | null): entry is PharmacyRouteConfig => Boolean(entry));
+        .filter((entry: PharmacyRouteConfig | null): entry is PharmacyRouteConfig =>
+          Boolean(entry)
+        );
     } catch (error: any) {
       console.error('Could not parse default pharmacy routing config:', error.message);
       return [];
@@ -220,14 +229,13 @@ class REMSIntermediary extends Server {
     return this;
   }
 
-
   registerFhirCommunicationEndpoint(): REMSIntermediary {
     console.log('Registering FHIR Communication endpoint');
-    
+
     // FHIR R4 standard endpoint for creating Communication resources
     this.app.post('/Communication', async (req: any, res: any) => {
       console.log('\n Received Communication resource from REMS Admin');
-      
+
       try {
         const communication: Communication = req.body;
 
@@ -236,11 +244,13 @@ class REMSIntermediary extends Server {
           console.error(' Invalid resource: not a Communication');
           return res.status(400).json({
             resourceType: 'OperationOutcome',
-            issue: [{
-              severity: 'error',
-              code: 'invalid',
-              diagnostics: 'Request body must be a Communication resource'
-            }]
+            issue: [
+              {
+                severity: 'error',
+                code: 'invalid',
+                diagnostics: 'Request body must be a Communication resource'
+              }
+            ]
           });
         }
 
@@ -252,29 +262,31 @@ class REMSIntermediary extends Server {
           console.error(' Communication missing subject reference');
           return res.status(400).json({
             resourceType: 'OperationOutcome',
-            issue: [{
-              severity: 'error',
-              code: 'required',
-              diagnostics: 'Communication.subject is required to identify target EHR'
-            }]
+            issue: [
+              {
+                severity: 'error',
+                code: 'required',
+                diagnostics: 'Communication.subject is required to identify target EHR'
+              }
+            ]
           });
         }
 
         // Parse patient ID from reference
         const patientRef = communication.subject.reference;
-        const patientId = patientRef.includes('/') ? 
-          patientRef.split('/').pop() : 
-          patientRef;
+        const patientId = patientRef.includes('/') ? patientRef.split('/').pop() : patientRef;
 
         if (!patientId) {
           console.error(' Could not extract patient ID from subject reference');
           return res.status(400).json({
             resourceType: 'OperationOutcome',
-            issue: [{
-              severity: 'error',
-              code: 'invalid',
-              diagnostics: `Invalid subject reference format: ${patientRef}`
-            }]
+            issue: [
+              {
+                severity: 'error',
+                code: 'invalid',
+                diagnostics: `Invalid subject reference format: ${patientRef}`
+              }
+            ]
           });
         }
 
@@ -287,11 +299,13 @@ class REMSIntermediary extends Server {
           console.error(` No active session found for patient ${patientId}`);
           return res.status(404).json({
             resourceType: 'OperationOutcome',
-            issue: [{
-              severity: 'error',
-              code: 'not-found',
-              diagnostics: `No active CDS Hook session found for patient ${patientId}`
-            }]
+            issue: [
+              {
+                severity: 'error',
+                code: 'not-found',
+                diagnostics: `No active CDS Hook session found for patient ${patientId}`
+              }
+            ]
           });
         }
 
@@ -301,9 +315,9 @@ class REMSIntermediary extends Server {
         console.log(`   Hook Instance: ${session.hookInstance}`);
 
         // Build EHR Communication endpoint URL
-        const ehrUrl = session.ehrFhirServer.endsWith('/') ?
-          `${session.ehrFhirServer}Communication` :
-          `${session.ehrFhirServer}/Communication`;
+        const ehrUrl = session.ehrFhirServer.endsWith('/')
+          ? `${session.ehrFhirServer}Communication`
+          : `${session.ehrFhirServer}/Communication`;
 
         console.log(` Forwarding Communication to EHR: ${ehrUrl}`);
 
@@ -328,24 +342,25 @@ class REMSIntermediary extends Server {
         try {
           // Forward Communication to EHR
           const ehrResponse = await axios(options);
-          
-          console.log(` Successfully forwarded Communication to EHR (status: ${ehrResponse.status})`);
-          
+
+          console.log(
+            ` Successfully forwarded Communication to EHR (status: ${ehrResponse.status})`
+          );
+
           // Update session statistics
           await session.incrementCommunications();
-          
+
           // Return EHR's response to REMS Admin
           // Per FHIR spec, successful create returns 201 Created with the created resource
           res.status(ehrResponse.status).json(ehrResponse.data);
-          
         } catch (ehrError: any) {
-          console.error(` Error forwarding Communication to EHR:`, ehrError.message);
-          
+          console.error(' Error forwarding Communication to EHR:', ehrError.message);
+
           if (ehrError.response) {
             // EHR returned an error
             console.error(`   EHR responded with status ${ehrError.response.status}`);
             console.error(`   EHR response: ${JSON.stringify(ehrError.response.data)}`);
-            
+
             // Forward EHR's error response to REMS Admin
             return res.status(ehrError.response.status).json(ehrError.response.data);
           } else if (ehrError.code === 'ETIMEDOUT' || ehrError.code === 'ECONNREFUSED') {
@@ -353,37 +368,42 @@ class REMSIntermediary extends Server {
             console.error('   Network error: EHR unreachable');
             return res.status(502).json({
               resourceType: 'OperationOutcome',
-              issue: [{
-                severity: 'error',
-                code: 'timeout',
-                diagnostics: 'Unable to reach EHR FHIR server'
-              }]
+              issue: [
+                {
+                  severity: 'error',
+                  code: 'timeout',
+                  diagnostics: 'Unable to reach EHR FHIR server'
+                }
+              ]
             });
           } else {
             // Other error
             console.error(`   Unexpected error: ${ehrError.message}`);
             return res.status(500).json({
               resourceType: 'OperationOutcome',
-              issue: [{
-                severity: 'error',
-                code: 'exception',
-                diagnostics: 'Internal error while forwarding Communication to EHR'
-              }]
+              issue: [
+                {
+                  severity: 'error',
+                  code: 'exception',
+                  diagnostics: 'Internal error while forwarding Communication to EHR'
+                }
+              ]
             });
           }
         }
-
       } catch (error: any) {
         console.error(' Error processing Communication request:', error.message);
         console.error(error.stack);
-        
+
         return res.status(500).json({
           resourceType: 'OperationOutcome',
-          issue: [{
-            severity: 'error',
-            code: 'exception',
-            diagnostics: 'Internal server error processing Communication resource'
-          }]
+          issue: [
+            {
+              severity: 'error',
+              code: 'exception',
+              diagnostics: 'Internal server error processing Communication resource'
+            }
+          ]
         });
       }
     });
@@ -391,8 +411,11 @@ class REMSIntermediary extends Server {
     return this;
   }
 
-
-  registerNcpdpScript({ ncpdpScriptForwardUrl, ehrBaseUrl, ppaPharmacyEndpoints }: Config['general']) {
+  registerNcpdpScript({
+    ncpdpScriptForwardUrl,
+    ehrBaseUrl,
+    ppaPharmacyEndpoints
+  }: Config['general']) {
     console.log('Registering NCPDP SCRIPT endpoint with intelligent routing');
     this.defaultPharmacyEndpoints = ppaPharmacyEndpoints || '[]';
 
@@ -476,7 +499,6 @@ class REMSIntermediary extends Server {
     };
 
     const forwardPpaRequest = async (req: any, res: any, routeName: string) => {
-      const message = getPpaMessage(req.body);
       const to = getPpaTo(req.body);
 
       const validationErrors = validatePpaRequest(req.body);
@@ -501,7 +523,7 @@ class REMSIntermediary extends Server {
       });
       return res.status(response.status).json(response.data);
     };
-    
+
     this.app.post('/ncpdp/script', async (req: any, res: any) => {
       try {
         console.log('Processing NCPDP SCRIPT message');
@@ -510,30 +532,35 @@ class REMSIntermediary extends Server {
           return forwardPpaRequest(req, res, '/ncpdp/script');
         }
 
-        const ehrEndpoint = ehrBaseUrl + '/ncpdp/script'
-              
+        const ehrEndpoint = ehrBaseUrl + '/ncpdp/script';
+
         // Determine message type
         const messageType = getMessageType(req.body);
         console.log(`Message type: ${messageType}`);
 
         if (messageType === 'NewRx') {
           const pharmacyId = getHeaderTo(req.body);
-          const pharmacyEndpoint = await this.getPharmacyRouteUrl(pharmacyId, ncpdpScriptForwardUrl);
-          console.log(`Forwarding NewRx to pharmacy ${pharmacyId || 'default'}: ${pharmacyEndpoint}`);
-          
+          const pharmacyEndpoint = await this.getPharmacyRouteUrl(
+            pharmacyId,
+            ncpdpScriptForwardUrl
+          );
+          console.log(
+            `Forwarding NewRx to pharmacy ${pharmacyId || 'default'}: ${pharmacyEndpoint}`
+          );
+
           const options = {
             method: 'POST',
             data: req.body,
             headers: req.headers
           };
-          
+
           const response = await axios(pharmacyEndpoint, options);
           return res.send(response.data);
         }
 
         if (messageType === 'REMSInitiationRequest' || messageType === 'REMSRequest') {
           const drugInfo = extractDrugFromNcpdp(req.body);
-          
+
           if (!drugInfo || !drugInfo.ndc) {
             console.error('Could not extract drug code from REMS message');
             return res.status(400).send('Could not extract drug code from REMS message');
@@ -543,18 +570,18 @@ class REMSIntermediary extends Server {
           console.log(`Looking up REMS Admin for NDC: ${coding.code}`);
 
           const serviceConnection = await getServiceConnection(coding, undefined);
-          
+
           if (serviceConnection && serviceConnection.toNcpdp) {
             const ncpdpEndpoint = serviceConnection.toNcpdp;
             console.log(`Forwarding ${messageType} to REMS Admin: ${ncpdpEndpoint}`);
             console.log(`  Drug: ${drugInfo.description || 'Unknown'} (${drugInfo.ndc})`);
-            
+
             const options = {
               method: 'POST',
               data: req.body,
               headers: req.headers
             };
-            
+
             const response = await axios(ncpdpEndpoint, options);
             console.log('Received response from REMS Admin');
             return res.send(response.data);
@@ -566,37 +593,40 @@ class REMSIntermediary extends Server {
 
         if (messageType === 'RxFill') {
           console.log('Processing RxFill message');
-          
+
           const drugInfo = extractDrugFromNcpdp(req.body);
-          
+
           // grab the qualifier from the to
           const qualifier = getToQualifier(req.body);
-          
+
           if (qualifier == Qualifier.Clinic || qualifier == Qualifier.Prescriber) {
             // Send to EHR
             console.log(`Sending RxFill to EHR: ${ehrEndpoint}`);
 
-            await axios.post(ehrEndpoint, req.body, { headers: req.headers })
-                .then(() => console.log('✓ RxFill sent to EHR'))
-                .catch(err => console.error('✗ Error sending RxFill to EHR:', err.message));
-
+            await axios
+              .post(ehrEndpoint, req.body, { headers: req.headers })
+              .then(() => console.log('✓ RxFill sent to EHR'))
+              .catch(err => console.error('✗ Error sending RxFill to EHR:', err.message));
           } else if (qualifier == Qualifier.REMSAdministrator) {
             // Send to REMS Admin if REMS drug
             if (drugInfo && drugInfo.ndc) {
               const coding = ndcToCoding(drugInfo.ndc);
               const serviceConnection = await getServiceConnection(coding, undefined);
-              
+
               if (serviceConnection && serviceConnection.toNcpdp) {
                 console.log(`Sending RxFill to REMS Admin: ${serviceConnection.toNcpdp}`);
                 console.log(`  Drug: ${drugInfo.description || 'Unknown'} (${drugInfo.ndc})`);
-                
-                await axios.post(serviceConnection.toNcpdp, req.body, { headers: req.headers })
-                    .then(() => console.log('✓ RxFill sent to REMS Admin'))
-                    .catch(err => console.error('✗ Error sending RxFill to REMS Admin:', err.message));
+
+                await axios
+                  .post(serviceConnection.toNcpdp, req.body, { headers: req.headers })
+                  .then(() => console.log('✓ RxFill sent to REMS Admin'))
+                  .catch(err =>
+                    console.error('✗ Error sending RxFill to REMS Admin:', err.message)
+                  );
               }
             }
           }
-          
+
           // Return success status
           return res.send({ status: 'success', message: 'RxFill processed' });
         }
@@ -604,7 +634,6 @@ class REMSIntermediary extends Server {
         // Unknown message type
         console.error(`Unknown NCPDP message type: ${messageType}`);
         return res.status(400).send(`Unknown NCPDP message type: ${messageType}`);
-        
       } catch (error: any) {
         console.error('Error processing NCPDP message:', error.message);
         if (isPpaMessage(req.body)) {
@@ -714,7 +743,7 @@ class REMSIntermediary extends Server {
           .then(() => {
             res.sendStatus(200);
           })
-          .catch(e => {
+          .catch(_e => {
             res.sendStatus(500);
           });
       } catch (error) {
@@ -817,7 +846,7 @@ class REMSIntermediary extends Server {
       await loadPhonebook();
       res.send('Reload completed');
     });
-    
+
     // Get all hook sessions
     this.app.get('/api/sessions', async (req: any, res: any) => {
       try {
@@ -827,17 +856,20 @@ class REMSIntermediary extends Server {
         res.status(500).json({ error: error.message });
       }
     });
-    
+
     // Clear all hook sessions
     this.app.post('/api/sessions/clear', async (req: any, res: any) => {
       try {
         const result = await HookSession.deleteMany({});
-        res.json({ message: `Cleared ${result.deletedCount} session(s)`, deletedCount: result.deletedCount });
+        res.json({
+          message: `Cleared ${result.deletedCount} session(s)`,
+          deletedCount: result.deletedCount
+        });
       } catch (error: any) {
         res.status(500).json({ error: error.message });
       }
     });
-    
+
     return this;
   }
   /**

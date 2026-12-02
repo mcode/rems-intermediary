@@ -1,3 +1,4 @@
+import env from '#env';
 import axios from 'axios';
 import { useEffect, useState } from 'react';
 import {
@@ -50,7 +51,7 @@ const PharmacyRoutes = () => {
     setIsLoading(true);
     try {
       const response = await axios.get<PharmacyRoute[]>(
-        `${process.env.BACKEND_API_BASE}/api/pharmacy-routes`
+        `${env.BACKEND_API_BASE}/api/pharmacy-routes`
       );
       setRoutes(response.data);
     } catch (error) {
@@ -80,7 +81,7 @@ const PharmacyRoutes = () => {
     }
 
     try {
-      await axios.delete(`${process.env.BACKEND_API_BASE}/api/pharmacy-routes/${route._id}`);
+      await axios.delete(`${env.BACKEND_API_BASE}/api/pharmacy-routes/${route._id}`);
       await getPharmacyRoutes();
     } catch (error) {
       console.log('Error deleting pharmacy route -- > ', error);
@@ -101,9 +102,9 @@ const PharmacyRoutes = () => {
 
     try {
       if (selectedRoute._id) {
-        await axios.put(`${process.env.BACKEND_API_BASE}/api/pharmacy-routes/${selectedRoute._id}`, payload);
+        await axios.put(`${env.BACKEND_API_BASE}/api/pharmacy-routes/${selectedRoute._id}`, payload);
       } else {
-        await axios.post(`${process.env.BACKEND_API_BASE}/api/pharmacy-routes`, payload);
+        await axios.post(`${env.BACKEND_API_BASE}/api/pharmacy-routes`, payload);
       }
       closeEdit();
       await getPharmacyRoutes();
