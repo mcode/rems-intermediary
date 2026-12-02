@@ -24,7 +24,9 @@ const definition: CdsService = {
 
 const handler = (req: TypedRequestBody, res: TypedResponseBody) => {
   console.log('REMS order-sign hook');
-  const contextRequest = req.body.context.draftOrders?.entry?.[0]?.resource;
+  const contextRequest = req.body.context.draftOrders?.entry?.find(
+    entry => entry.resource?.resourceType === 'MedicationRequest'
+  )?.resource;
   handleHook(req, res, hookPrefetch, contextRequest);
 };
 

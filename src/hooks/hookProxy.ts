@@ -72,6 +72,13 @@ const phonebook = [
     from: [EHRWhitelist.any]
   },
   {
+    code: '2671075', // Fabhalta
+    system: 'http://www.nlm.nih.gov/research/umls/rxnorm',
+    brand_name: 'FABHALTA',
+    generic_name: 'IPTACOPAN',
+    from: [EHRWhitelist.any]
+  },
+  {
     code: '0245-0571-01', // iPLEDGE
     system: 'http://hl7.org/fhir/sid/ndc',
     brand_name: "Isotretinoin",
