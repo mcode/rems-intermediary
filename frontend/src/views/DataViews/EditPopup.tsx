@@ -12,9 +12,17 @@ import FormControl from '@mui/material/FormControl';
 import Typography from '@mui/material/Typography';
 import Select, { SelectChangeEvent } from '@mui/material/Select';
 import axios from 'axios';
+import type { Connection } from './Connections';
 
+type EditPopupProps = {
+    open: boolean;
+    handleClose: () => void | Promise<void>;
+    data: Connection | null;
+    addNew: boolean;
+    title: string;
+};
 
-const EditPopup = (props) => {
+const EditPopup = (props: EditPopupProps) => {
 
     const { open, handleClose, data, addNew, title } = props;
     const [updatedConnection, setUpdatedConnection] = useState(props.data);
@@ -24,6 +32,10 @@ const EditPopup = (props) => {
     }, [data])
 
     const saveConnection = async () => {
+        if (!updatedConnection) {
+            return;
+        }
+
         const url = env.BACKEND_API_BASE + `/api/connections/${updatedConnection._id}`;
         await axios
         .put(url, updatedConnection)
@@ -39,6 +51,10 @@ const EditPopup = (props) => {
     }
 
     const createConnection = async () => {
+        if (!updatedConnection) {
+            return;
+        }
+
         console.log('want to create connection -- > ', updatedConnection);
         const url = env.BACKEND_API_BASE + '/api/connections';
         await axios
@@ -61,7 +77,7 @@ const EditPopup = (props) => {
 
     const fieldsFilled = () => {
         return (updatedConnection?.code && updatedConnection?.system 
-            && updatedConnection?.to && updatedConnection?.toEtasu);
+            && updatedConnection?.to && updatedConnection?.toEtasu && updatedConnection?.toNcpdp);
     }
 
     return (

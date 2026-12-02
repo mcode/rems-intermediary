@@ -59,7 +59,7 @@ const Connections = () => {
         });
     };
 
-    const deleteConnection = async (event: any, row: Connection) => {
+    const deleteConnection = async (row: Connection) => {
         const url = env.BACKEND_API_BASE + `/api/connections/${row._id}`;
         await axios
         .delete(url)
@@ -74,7 +74,7 @@ const Connections = () => {
         });
     };
 
-    const editConnection = (event: any, row: Connection) => {
+    const editConnection = (row: Connection) => {
         setAddNew(false);
         setTitle('Edit Connection');
         setConnection(row);
@@ -90,8 +90,7 @@ const Connections = () => {
         const url = env.BACKEND_API_BASE + '/api/reload';
         await axios
         .post(url)
-        .then(async function (response: any) {
-            // after reload is completed, refresh the connections
+        .then(async function () {
             getExistingConnections();
         })
         .catch((error: any) => {
@@ -201,7 +200,7 @@ const Connections = () => {
                                                 <Tooltip title="Edit Connection" placement="top">
                                                     <IconButton
                                                         aria-label="edit"
-                                                        onClick={(event: any) => editConnection(event, row)}
+                                                        onClick={() => editConnection(row)}
                                                         >
                                                         <EditIcon />
                                                     </IconButton>
@@ -209,7 +208,7 @@ const Connections = () => {
                                                 <Tooltip title="Delete Connection" placement="top">
                                                     <IconButton
                                                         aria-label="delete"
-                                                        onClick={(event: any) => deleteConnection(event, row)}
+                                                        onClick={() => deleteConnection(row)}
                                                         >
                                                         <DeleteIcon />
                                                     </IconButton>

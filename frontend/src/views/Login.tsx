@@ -1,10 +1,14 @@
 import env from '#env';
-import { SetStateAction, useState } from 'react';
+import { useState } from 'react';
 import axios from 'axios';
 import { Avatar, Box, Button, Container, CssBaseline, TextField, Typography } from '@mui/material';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 
-const Login = props => {
+type LoginProps = {
+  tokenCallback: (token: string) => void;
+};
+
+const Login = (props: LoginProps) => {
   const [showMessage, setShowMessage] = useState(false);
 
   const handleSubmit = (event: {
@@ -26,7 +30,7 @@ const Login = props => {
           withCredentials: true
         })
         .then(
-          (result: { data: { scope: string; access_token: SetStateAction<string | null> } }) => {
+          (result: { data: { scope: string; access_token: string } }) => {
             // do something with the token
             const scope = result.data.scope;
             if (scope) {

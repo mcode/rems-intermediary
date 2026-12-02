@@ -1,4 +1,4 @@
-import { Bundle, FhirResource, Medication, MedicationRequest } from 'fhir/r4';
+import { Bundle, Coding, FhirResource, Medication, MedicationRequest } from 'fhir/r4';
 import Card, { Link } from '../cards/Card';
 import {
   Hook,
@@ -33,12 +33,17 @@ export function buildErrorCard(reason: string) {
   return cards;
 }
 
+function prioritizeNdc(codings: Coding[] | undefined) {
+  const isNdc = (coding: Coding) => (coding.system?.toLowerCase().endsWith('/ndc') ? 1 : 0);
+  return codings && [...codings].sort((first, second) => isNdc(second) - isNdc(first));
+}
+
 export async function getDrugCodesFromMedicationRequest(
   medicationRequest: MedicationRequest,
   req?: TypedRequestBody
 ) {
   if (medicationRequest?.medicationCodeableConcept) {
-    return medicationRequest.medicationCodeableConcept.coding;
+    return prioritizeNdc(medicationRequest.medicationCodeableConcept.coding);
   }
 
   const reference = medicationRequest?.medicationReference?.reference;
@@ -50,7 +55,7 @@ export async function getDrugCodesFromMedicationRequest(
       !!resource.id &&
       (reference === `#${resource.id}` || reference === `Medication/${resource.id}`)
   );
-  if (contained) return contained.code?.coding;
+  if (contained) return prioritizeNdc(contained.code?.coding);
   if (reference.startsWith('#') || !req) return null;
 
   const hook: Hook = req.body;
@@ -74,10 +79,10 @@ export async function getDrugCodesFromMedicationRequest(
   };
 
   for (const resource of Object.values(hook.prefetch ?? {})) {
-    if (isReferencedMedication(resource)) return resource.code?.coding;
+    if (isReferencedMedication(resource)) return prioritizeNdc(resource.code?.coding);
     if (resource?.resourceType !== 'Bundle') continue;
     const medication = findInBundle(resource);
-    if (medication) return medication.code?.coding;
+    if (medication) return prioritizeNdc(medication.code?.coding);
   }
 
   const draftOrders = hook.context?.draftOrders;
@@ -88,7 +93,7 @@ export async function getDrugCodesFromMedicationRequest(
     draftOrders.resourceType === 'Bundle'
   ) {
     const medication = findInBundle(draftOrders);
-    if (medication) return medication.code?.coding;
+    if (medication) return prioritizeNdc(medication.code?.coding);
   }
 
   // Use only Medication read paths on the hook's FHIR server with its bearer token.
@@ -105,7 +110,7 @@ export async function getDrugCodesFromMedicationRequest(
       if (isReferencedMedication(medication)) {
         // The REMS Admin receives prefetch without the original EHR authorization.
         hook.prefetch = { ...hook.prefetch, [reference]: medication };
-        return medication.code?.coding;
+        return prioritizeNdc(medication.code?.coding);
       }
     } catch {
       return null;
