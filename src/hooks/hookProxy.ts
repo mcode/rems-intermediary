@@ -79,6 +79,13 @@ const phonebook = [
     from: [EHRWhitelist.any]
   },
   {
+    code: '2119387', // Spravato
+    system: 'http://www.nlm.nih.gov/research/umls/rxnorm',
+    brand_name: 'SPRAVATO',
+    generic_name: 'ESKETAMINE HYDROCHLORIDE',
+    from: [EHRWhitelist.any]
+  },
+  {
     code: '0245-0571-01', // iPLEDGE
     system: 'http://hl7.org/fhir/sid/ndc',
     brand_name: 'Isotretinoin',
@@ -97,6 +104,13 @@ const phonebook = [
     system: 'http://hl7.org/fhir/sid/ndc',
     brand_name: 'Turalio',
     generic_name: 'PEXIDARTINIB HYDROCHLORIDE',
+    from: [EHRWhitelist.any]
+  },
+  {
+    code: '50458-028-00', // Spravato
+    system: 'http://hl7.org/fhir/sid/ndc',
+    brand_name: 'SPRAVATO',
+    generic_name: 'ESKETAMINE HYDROCHLORIDE',
     from: [EHRWhitelist.any]
   },
   {
