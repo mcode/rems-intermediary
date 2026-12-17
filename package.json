@@ -13,7 +13,7 @@
   "scripts": {
     "develop": "node dist/scripts/develop.js",
     "start": "ts-node-dev --inspect=3004 src/scripts/serve.ts",
-    "test": "mocha",
+    "test": "node --require ts-node/register/transpile-only --test test/ncpdpFhirTranslation.test.cjs",
     "lint": "eslint \"**/*.{js,ts}\"",
     "lint:fix": "eslint \"**/*.{js,ts}\" --quiet --fix",
     "prettier": "prettier --check \"**/*.{js,ts}\"",
