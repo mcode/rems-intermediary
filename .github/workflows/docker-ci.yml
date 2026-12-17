@@ -17,4 +17,7 @@ jobs:
           submodules: true
 
     - name: Test Server Docker image Builds
-      run: docker build .
+      run: docker build --tag rems-intermediary-ci .
+
+    - name: Run SCRIPT-to-FHIR backend tests
+      run: docker run --rm rems-intermediary-ci npm test
