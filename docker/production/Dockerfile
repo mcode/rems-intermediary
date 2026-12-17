@@ -16,14 +16,18 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY tsconfig.json ./
 COPY src ./src
-COPY .env docker/production/defaults.cjs ./
+COPY .env docker/production/defaults.cjs docker/production/use-patched-semver.cjs ./
 RUN test -f src/rems-cds-hooks/resources/HookTypes.ts || \
     (echo 'Initialize the CDS Hooks submodule with git submodule update --init.' && exit 1)
 RUN ./node_modules/.bin/tsc \
     && npm prune --omit=dev --no-audit --no-fund \
+    && node use-patched-semver.cjs \
     && node defaults.cjs \
     && mkdir -p /runtime-root/rems-intermediary/rems-spl-files \
     && mkdir -m 0700 /runtime-root/tmp
+
+COPY docker/production/strip-lint-dependencies.cjs ./
+RUN node strip-lint-dependencies.cjs
 
 FROM base AS runtime-files
 RUN apk add --no-network alpine-baselayout-data \
