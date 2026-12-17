@@ -770,7 +770,7 @@ class REMSIntermediary extends Server {
         const updateData = req.body;
 
         const updatedConnection = await Connection.findByIdAndUpdate(id, updateData, {
-          new: true
+          returnDocument: 'after'
         });
 
         if (!updatedConnection) {
@@ -815,7 +815,7 @@ class REMSIntermediary extends Server {
         }
 
         const updatedRoute = await PharmacyRoute.findByIdAndUpdate(id, route, {
-          new: true
+          returnDocument: 'after'
         });
 
         if (!updatedRoute) {
