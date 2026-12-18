@@ -74,6 +74,7 @@
       "eslint": "^8.57.1",
       "glob": "14.0.6",
       "jsonwebtoken": "^9.0.3",
+      "jwk-to-pem": "3.0.0",
       "passport": "^0.6.0",
       "validator": "^13.15.35"
     },
@@ -85,7 +86,7 @@
     },
     "mocha": {
       "glob": "14.0.6",
-      "minimatch": "11.0.8"
+      "minimatch": "11.0.15"
     },
     "simple-update-notifier@1.1.0": {
       "semver": "^7.5.2"
