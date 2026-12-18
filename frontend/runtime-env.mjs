@@ -1,0 +1,1 @@
+export default globalThis.REMS_INTERMEDIARY_CONFIG;
