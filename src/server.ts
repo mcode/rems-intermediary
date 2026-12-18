@@ -31,6 +31,7 @@ import {
 import { getServiceConnection } from './hooks/hookProxy';
 import { HookSession } from './lib/schemas/HookSession';
 import { Communication } from 'fhir/r4';
+import { translateScriptRems } from './lib/ncpdpFhirTranslation';
 
 const logger = container.get('application');
 
@@ -559,6 +560,11 @@ class REMSIntermediary extends Server {
         }
 
         if (messageType === 'REMSInitiationRequest' || messageType === 'REMSRequest') {
+          if (env.get('NCPDP_FHIR_TRANSLATION').default('false').asBool()) {
+            const xml = await translateScriptRems(req.body, messageType);
+            return res.type('application/xml').send(xml);
+          }
+
           const drugInfo = extractDrugFromNcpdp(req.body);
 
           if (!drugInfo || !drugInfo.ndc) {

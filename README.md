@@ -3,6 +3,27 @@ The [REMS](https://www.fda.gov/drugs/drug-safety-and-availability/risk-evaluatio
 
 Disclaimer: The SPL Zip file information downloaded from the rems-directory repo is test data not to be representative of real world SPL information. While they are based on the actual SPL Zip from FDA, the files have been modified for the purposes of the prototype and may even be out of date. The data in these files are not intended for medical use.
 
+## Pharmacy SCRIPT-to-FHIR demo
+
+Set `NCPDP_FHIR_TRANSLATION=true` in the intermediary and PIMS to translate
+`REMSInitiationRequest` to `$rems-etasu` and `REMSRequest` to `$rems-rda`.
+PIMS must also have `USE_INTERMEDIARY=true`. The local-build Compose file in
+`rems-setup` passes the shared translation flag to both services.
+
+Set `PHARMACY_NPI` and `PHARMACY_NCPDP_ID` in PIMS to the demo pharmacy's
+identifiers. Local-build Compose sets them from `PIMS_PHARMACY_NPI` and
+`PIMS_PHARMACY_NCPDP_ID` for the first pharmacy. For a second pharmacy,
+set `PIMS2_PHARMACY_NPI` and `PIMS2_PHARMACY_NCPDP_ID`.
+
+Optionally set the intermediary's `TRANSLATION_PHARMACY_IDS` to a JSON object
+whose keys are NPIs or NCPDP IDs and whose values are REMS Administrator
+`HealthcareService.id` values. NPI takes precedence, with `pharm0111` as the
+default. The translator maps the pilot Fabhalta and Spravato NDCs to RxNorm.
+
+Filter the application's info logs for `[NCPDP-FHIR]` and the SCRIPT message ID.
+Set `TRANSLATION_LOG_PAYLOADS=true` to include complete XML and FHIR JSON with
+patient details. Use payload dumps only with synthetic demo data.
+
 # Getting Started with REMS Intermediary
 
 To get started, first clone the repository using a method that is most convenient for you.  If using git, run the following command:
