@@ -6,7 +6,7 @@ RUN npm install --global npm@11.21.2 \
     && chown node:node /rems-intermediary
 
 USER node
-RUN npm install
+RUN mkdir -p logs && npm install
 WORKDIR /rems-intermediary/frontend
 RUN npm install 
 
