@@ -3,7 +3,10 @@ WORKDIR /rems-intermediary
 COPY --chown=node:node . .
 
 RUN npm install --global npm@11.21.2 \
-    && npm install
+    && chown node:node /rems-intermediary
+
+USER node
+RUN mkdir -p logs && npm install
 WORKDIR /rems-intermediary/frontend
 RUN npm install 
 

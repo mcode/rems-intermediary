@@ -20,6 +20,8 @@ RUN --mount=type=cache,target=/root/.npm \
     && rm -f node_modules/.package-lock.json
 
 FROM node-base AS runtime-os
+RUN mkdir -p /rems-intermediary/rems-spl-files \
+    && chown node:node /rems-intermediary/rems-spl-files
 # Retain Alpine package records for the files shipped by the official base.
 RUN apk add --no-network --no-scripts alpine-baselayout-data \
     && rm -rf /usr/local/lib/node_modules /opt/yarn-* \
@@ -37,6 +39,7 @@ COPY --from=build --chown=node:node /rems-intermediary/public ./public
 COPY --from=build --chown=node:node /rems-intermediary/rems-spl-files ./rems-spl-files
 COPY --from=build --chown=node:node /rems-intermediary/node_modules ./node_modules
 COPY --from=build --chown=node:node /rems-intermediary/frontend/dist ./frontend/dist
+USER node
 HEALTHCHECK --interval=45s --start-period=45s --timeout=10m --retries=10 \
     CMD ["node", "dockerRunnerProd.cjs", "healthcheck"]
 EXPOSE 3003 9080
