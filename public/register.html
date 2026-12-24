@@ -25,7 +25,8 @@
             text-align: center;
             margin-bottom: 20px;
         }
-        label {
+        label,
+        .ehrHeading {
             display: block;
             margin-bottom: 8px;
             font-weight: bold;
@@ -84,9 +85,9 @@
     <form id="registrationForm">
         <label for="endpoint">REMS Endpoint</label>
         <input type="text" id="endpoint" name="endpoint" class="textInput" required>
-        <label for="endpoint">REMS ETASU Endpoint</label>
+        <label for="etasuEndpoint">REMS ETASU Endpoint</label>
         <input type="text" id="etasuEndpoint" name="etasuEndpoint" class="textInput" required>
-        <label for="code">EHR Endpoint (optional)</label>
+        <div class="ehrHeading">EHR Endpoint (optional)</div>
         <div id="ehrInputs"></div>
         <button type="button" id="addEhrButton">Add EHR</button>
         <label for="code">Code</label>
@@ -104,21 +105,34 @@
     <div id="message" class="indicator"></div>
 </div>
 
-<script>
-    document.getElementById('addEhrButton').addEventListener('click', function() {
-            const ehrInputs = document.getElementById('ehrInputs');
-            const newEhrInputGroup = document.createElement('div');
-            newEhrInputGroup.className = 'ehrInputGroup';
-            newEhrInputGroup.innerHTML = `
-                <input type="text" name="ehr" class="textInput ehrInput" required>
-                <button type="button" class="removeEhrButton">Remove</button>
-            `;
-            ehrInputs.appendChild(newEhrInputGroup);
+<template id="ehrEndpointTemplate">
+    <div class="ehrInputGroup">
+        <input type="text" name="ehr" class="textInput ehrInput" aria-label="EHR Endpoint" required>
+        <button type="button" class="removeEhrButton">Remove</button>
+    </div>
+</template>
 
-            newEhrInputGroup.querySelector('.removeEhrButton').addEventListener('click', function() {
-                ehrInputs.removeChild(newEhrInputGroup);
-            });
+<script>
+    const addEhrButton = document.getElementById('addEhrButton');
+    const ehrInputs = document.getElementById('ehrInputs');
+    const ehrEndpointTemplate = document.getElementById('ehrEndpointTemplate');
+    let nextEndpointNumber = 1;
+
+    addEhrButton.addEventListener('click', function() {
+        const row = ehrEndpointTemplate.content.firstElementChild.cloneNode(true);
+        const input = row.querySelector('input');
+        const removeButton = row.querySelector('button');
+        input.ariaLabel = `${input.ariaLabel} ${nextEndpointNumber++}`;
+        removeButton.ariaLabel = `Remove ${input.ariaLabel}`;
+
+        removeButton.addEventListener('click', function() {
+            row.remove();
+            addEhrButton.focus();
+        });
+        ehrInputs.appendChild(row);
+        input.focus();
     });
+
     document.getElementById('registrationForm').addEventListener('submit', async function(event) {
         event.preventDefault();
 
