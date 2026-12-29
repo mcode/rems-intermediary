@@ -27,7 +27,7 @@
     "@projecttacoma/node-fhir-server-core": "^2.2.8",
     "@types/fhir": "^0.0.35",
     "adm-zip": "^0.6.1",
-    "axios": "^1.21.1",
+    "axios": "^1.22.0",
     "body-parser": "^1.19.0",
     "cookie-parser": "^1.4.6",
     "cors": "^2.8.5",
