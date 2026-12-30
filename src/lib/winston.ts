@@ -1,4 +1,4 @@
-import winston, { Container, transports, format } from 'winston';
+import { Container, transports, format } from 'winston';
 import config from '../config';
 import 'winston-daily-rotate-file';
 import path from 'path';
@@ -14,12 +14,7 @@ const applicationTransports = [];
 
 // Create a console transport
 const transportConsole = new transports.Console({
-  level: logConfig.level,
-  format: winston.format.combine(
-    winston.format.prettyPrint(),
-    winston.format.json(),
-    winston.format.splat()
-  )
+  level: logConfig.level
 });
 
 applicationTransports.push(transportConsole);
